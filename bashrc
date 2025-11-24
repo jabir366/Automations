@@ -79,6 +79,25 @@ oclogin() {
 
 
 
+ocndump() {
+oc get nodes -o json | jq -r '
+  .items[] | [
+    .metadata.name,
+    (.status.capacity.cpu|tonumber),
+    ((.status.allocatable.cpu|sub("m$";"")|tonumber)/1000),
+    ((.status.capacity.memory|sub("Ki$";"")|tonumber)/1048576),
+    ((.status.allocatable.memory|sub("Ki$";"")|tonumber)/1048576),
+    (.status.capacity["ibm.com/spyre_vf"] // 0 | tonumber),
+    (.status.allocatable["ibm.com/spyre_vf"] // 0 | tonumber)
+  ] | @tsv' | column -t | awk 'BEGIN {
+    printf "%-40s %-14s %-16s %-14s %-14s %-14s %-14s\n",
+           "NAME","CPU_CAP","CPU_ALLOC","MEM_CAP_Gi","MEM_ALLOC_Gi",
+           "SPYRE_VF_CAP","SPYRE_VF_ALLOC";
+  } {
+    printf "%-32s %14.3f %16.3f %14.3f %14.3f %14.3f %14.3f\n",
+           $1,$2,$3,$4,$5,$6,$7;
+  }'
+}
 
 
 
